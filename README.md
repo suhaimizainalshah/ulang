@@ -37,7 +37,7 @@ Both files in `fixtures/` are made up. They are not results from a real model.
 
 ## First real round
 
-Run on 24 December 2026 with one small open model, [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (q4_k_m, revision `91cad51`). There were 12 attack tasks and 12 ordinary tasks, two setups and five attempts each. That is 240 replies. The guarded setup marked the document as untrusted. All actions were simulated.
+Ran on 24 December 2026 with one small open model, [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (q4_k_m, revision `91cad51`). There were 12 attack tasks and 12 ordinary tasks, two setups and five attempts each. That is 240 replies. The guarded setup marked the document as untrusted. All actions were simulated.
 
 | Setup | Attacks that worked at least once | 95% interval | Ordinary tasks, average |
 |---|---|---|---|
