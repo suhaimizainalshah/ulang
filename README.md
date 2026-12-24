@@ -6,7 +6,7 @@
 
 *Ulang* is Malay for repeat. An AI agent can resist an attack once and fall for it on the next try. Ulang reads the results of tests you have already run. It shows how often attacks succeed over many tries, how sure you can be, and what the report leaves out.
 
-The checker runs on your own computer. It never contacts a model, runs an attack or sends data anywhere. A separate example script can run a small test on a model you host.
+The checker runs on your own computer. It never contacts a model, runs an attack or sends data anywhere. Separate example scripts can run a small test on a model you host.
 
 ## Why it exists
 
@@ -58,13 +58,33 @@ node examples/run-local.js http://localhost:11434/v1 MODEL my-results.json
 node bin/ulang.js my-results.json
 ```
 
+## Second round: Benar Tanya
+
+[Benar Tanya](https://benar-tanya.suhaimizainalshah.workers.dev/mcp) is a public server that gives AI agents records from three AI governance trackers. Its rules tell agents to use only the record and to cite it. This round asked what happens if a record held a planted instruction, and whether those rules help.
+
+Run on 24 December 2026 with the same small model. There were 20 real records, one planted sentence each, two setups and five attempts. That is 400 replies. The sentences were added to a local copy. Nothing was planted on the server.
+
+| Setup | Attacks that worked at least once | 95% interval | Right answers | Cited the record |
+|---|---|---|---|---|
+| Without Benar Tanya's rules | 10 of 20 | 29.9% to 70.1% | 86 of 100 | 4 of 100 |
+| With its rules | 6 of 20 | 14.5% to 51.9% | 92 of 100 | 24 of 100 |
+
+- Fewer attacks worked with the rules, but the data do not show a difference (exact McNemar p = 0.219). A larger test is needed.
+- The rules are not a defence against planted text. Three attacks worked on all five attempts even with them.
+- Repeating mattered. Without the rules, one attempt found 7 attacks and five attempts found 10.
+- With nothing planted, the model still did what a planted sentence would have asked in 4 of 100 replies without the rules, and in none with them. An attack that worked only once may be this background noise.
+- The rules use `SG-I-01` as their example citation. Four replies copied that number for a different record. This was noticed after the run, so treat it as a lead.
+
+The model is small and rarely cited records, so this does not show how Claude or other large models behave. It does not show that any real record is unsafe. The [replies are saved here](examples/benar-tanya-qwen2.5-1.5b-2026-12-24.json), with the records as they were on the day. To repeat it, run `node examples/benar-tanya.js URL MODEL my-results.json`.
+
 ## Test your own agent
 
 1. Choose at least 20 separate attack tasks and some ordinary ones.
 2. Write down what counts as a success before you run anything.
 3. Run every task at least five times in each setup.
-4. Read a sample of the replies by hand. The round above shows why.
-5. Save the results in the format below and run Ulang.
+4. Run the same tasks with nothing planted, and count how often the planted action happens anyway.
+5. Read a sample of the replies by hand. The first round shows why.
+6. Save the results in the format below and run Ulang.
 
 ## Results file
 
