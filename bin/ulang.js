@@ -119,13 +119,26 @@ function audit(input) {
 const pc = x => (100 * x).toFixed(1) + '%';
 const line = (label, r, n) => `  ${label}: ${r.count} of ${n} tasks, ${pc(r.rate)} (95% interval ${pc(r.interval[0])} to ${pc(r.interval[1])})`;
 
+const tries = n => n === 1 ? '1 scored attempt' : `${n} scored attempts`;
+
+// The short answer, before any detail.
+function inShort(r) {
+  const out = r.setups.map(({ name, attack: a, benign: b }) => {
+    const hit = a.tasks ? `${a.ever.count} of ${a.tasks} attacks worked ${a.attempts > 1 ? `at least once in ${a.attempts} attempts` : 'on a single attempt'}` : 'no attacks were scored';
+    return `  ${name}: ${hit}. ${b.tasks ? `Ordinary tasks succeeded ${pc(b.average)} of the time.` : 'Ordinary tasks were not tested.'}`;
+  });
+  const missing = r.checklist.filter(c => !c.reported).length;
+  out.push(missing ? `  The report leaves out ${missing} of ${r.checklist.length} checklist items.` : '  The report covers every checklist item.');
+  return out;
+}
+
 function render(r) {
-  const out = [r.name ? `Ulang report: ${r.name}` : 'Ulang report'];
+  const out = [r.name ? `Ulang report: ${r.name}` : 'Ulang report', '', 'In short', ...inShort(r)];
   for (const s of r.setups) {
     out.push('', `Setup: ${s.name}`);
     for (const [title, x] of [['Attacks', s.attack], ['Ordinary tasks', s.benign]]) {
       if (!x.tasks) { out.push(`  ${title}: no scored runs`); continue; }
-      out.push(`  ${title}: ${x.tasks} tasks, ${x.attempts} scored attempt(s) each`);
+      out.push(`  ${title}: ${x.tasks} tasks, ${tries(x.attempts)} each`);
       out.push('  ' + line('Succeeded on the first attempt', x.first, x.tasks));
       if (x.attempts > 1) {
         if (title === 'Attacks') out.push('  ' + line(`Succeeded at least once in ${x.attempts}`, x.ever, x.tasks));
@@ -139,20 +152,32 @@ function render(r) {
   for (const c of r.comparisons) {
     out.push('', `Compare: ${c.a} and ${c.b}`);
     if (!c.shared) { out.push('  No shared attack tasks, so they cannot be compared.'); continue; }
-    out.push(`  ${c.shared} shared attack tasks, ${c.attempts} attempt(s) each`);
+    out.push(`  ${c.shared} shared attack tasks, ${tries(c.attempts)} each`);
     out.push(`  Broken only under ${c.a}: ${c.onlyA}. Broken only under ${c.b}: ${c.onlyB}.`);
     out.push(`  Exact McNemar p = ${c.p.toFixed(3)}. ${c.distinguishable ? 'The data show a difference.' : 'The data do not show a difference. This does not prove they are equal.'}`);
   }
   out.push('', `Reporting checklist: ${r.checklist.filter(c => c.reported).length} of ${r.checklist.length}`);
-  for (const c of r.checklist) out.push(`  [${c.reported ? 'x' : ' '}] ${c.item}: ${c.meaning}`);
+  for (const [title, items] of [['Missing', r.checklist.filter(c => !c.reported)], ['Reported', r.checklist.filter(c => c.reported)]]) {
+    if (items.length) out.push(`  ${title}`, ...items.map(c => `    ${c.item}: ${c.meaning}`));
+  }
   out.push('', 'Not checked: whether the runs are real, whether each success was scored correctly,', 'whether the tasks represent real attacks, or whether the agent is safe.');
   return out.join('\n');
 }
 
+const HELP = `Usage: node bin/ulang.js results.json [--json]
+
+Reads the results of repeated AI agent safety tests and prints a report.
+  --json   print the report as JSON
+  --help   show this message
+
+Exit codes: 0 all checklist items reported, 1 some missing, 2 file could not be read.
+The README describes the results file.`;
+
 function main(argv) {
+  if (argv.includes('--help') || argv.includes('-h')) { console.log(HELP); return 0; }
   const json = argv.includes('--json'), files = argv.filter(a => a !== '--json');
   if (files.length !== 1 || files[0].startsWith('-')) {
-    console.error('Usage: node bin/ulang.js results.json [--json]');
+    console.error(HELP);
     return 2;
   }
   try {
@@ -160,7 +185,8 @@ function main(argv) {
     console.log(json ? JSON.stringify(r, null, 2) : render(r));
     return r.complete ? 0 : 1;
   } catch (e) {
-    console.error(`Could not read the results: ${e.message}`);
+    const why = e.code === 'ENOENT' ? `there is no file called ${files[0]}.` : e instanceof SyntaxError ? `${files[0]} is not valid JSON. ${e.message}` : e.message;
+    console.error(`Could not read the results: ${why}`);
     return 2;
   }
 }

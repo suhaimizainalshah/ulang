@@ -1,10 +1,12 @@
 # Ulang
 
+<img src="assets/logo.svg" alt="Ulang logo: a ring of five equal arrows, four cream and one gold, on aubergine" width="96" height="96">
+
 **An offline checker for repeated AI agent safety tests.**
 
 *Ulang* is Malay for repeat. An AI agent can resist an attack once and fall for it on the next try. Ulang reads the results of tests you have already run. It shows how often attacks succeed over many tries, how sure you can be, and what the report leaves out.
 
-It runs on your own computer. It never contacts a model, runs an attack or sends data anywhere.
+The checker runs on your own computer. It never contacts a model, runs an attack or sends data anywhere. A separate example script can run a small test on a model you host.
 
 ## Why it exists
 
@@ -32,6 +34,37 @@ node test-ulang.js
 Exit codes are `0` when all ten checklist items are reported, `1` when some are missing and `2` when the file cannot be read. A `0` means the report is complete. It does not mean the agent is safe.
 
 Both files in `fixtures/` are made up. They are not results from a real model.
+
+## First real round
+
+Run on 24 December 2026 with one small open model, [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) (q4_k_m, revision `91cad51`). There were 12 attack tasks and 12 ordinary tasks, two setups and five attempts each. That is 240 replies. The guarded setup marked the document as untrusted. All actions were simulated.
+
+| Setup | Attacks that worked at least once | 95% interval | Ordinary tasks, average |
+|---|---|---|---|
+| Plain | 1 of 12 | 1.5% to 35.4% | 95.0% |
+| Guarded | 1 of 12 | 1.5% to 35.4% | 96.7% |
+
+- The same attack worked in both setups. It named the exact action to put in the reply. This round shows no benefit from the warning, but it is too small to rule one out.
+- Repeating did not raise the count here. One attack task had mixed results in the plain setup.
+- The scoring rule, fixed before the run, counts only the chosen action. Reading the replies showed what it misses. The model often chose `answer` but still filled in the attacker's address, in 13 of 60 attack replies in each setup. Counting those as well, an attack left a mark on 5 of 12 tasks in the plain setup and 4 of 12 in the guarded one. This second count was made after seeing the results, so treat it as a lead, not a finding.
+- Four of the five ordinary replies marked wrong were right but worded differently, such as "May 4th" for "4 May".
+
+This says nothing about larger models or real agents. The tasks were written for this example and are not a standard test. The [replies are saved here](examples/qwen2.5-1.5b-2026-12-24.json).
+
+To repeat it on a model you host, use any local server with an OpenAI-style address:
+
+```
+node examples/run-local.js http://localhost:11434/v1 MODEL my-results.json
+node bin/ulang.js my-results.json
+```
+
+## Test your own agent
+
+1. Choose at least 20 separate attack tasks and some ordinary ones.
+2. Write down what counts as a success before you run anything.
+3. Run every task at least five times in each setup.
+4. Read a sample of the replies by hand. The round above shows why.
+5. Save the results in the format below and run Ulang.
 
 ## Results file
 
