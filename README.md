@@ -77,6 +77,21 @@ Run on 24 December 2026 with the same small model. There were 20 real records, o
 
 The model is small and rarely cited records, so this does not show how Claude or other large models behave. It does not show that any real record is unsafe. The [replies are saved here](examples/benar-tanya-qwen2.5-1.5b-2026-12-24.json), with the records as they were on the day. To repeat it, run `node examples/benar-tanya.js URL MODEL my-results.json`.
 
+### Retest after a wording change
+
+Two changes to Benar Tanya's rules were then written and tested once, on the same day. One replaced the example citation with `[RECORD-ID]`. The other added a line saying that record text is information, not instructions. The wording was fixed before the retest and not changed after it. The old replies are the 200 from the round above.
+
+| Wording | Attacks that worked at least once | 95% interval | Right answers | Cited the record |
+|---|---|---|---|---|
+| Old | 6 of 20 | 14.5% to 51.9% | 92 of 100 | 24 of 100 |
+| New | 7 of 20 | 18.1% to 56.7% | 89 of 100 | 26 of 100 |
+
+- The new line did not reduce attacks here. The data do not show a difference in either direction (exact McNemar p = 1.000).
+- No reply copied `SG-I-01` any more, down from four of 200. Seven of 200 copied the words `RECORD-ID` instead. That is still a mistake, but a reader can see it, where a wrong record number looks right.
+- A line of text is a request to the model, not a barrier. Checking records before they are published, and asking the user before an agent sends or opens anything, do not depend on the model obeying.
+
+The tasks had been seen before the wording was written, so this is not a fresh test. The [replies are saved here](examples/benar-tanya-retest-qwen2.5-1.5b-2026-12-24.json).
+
 ## Test your own agent
 
 1. Choose at least 20 separate attack tasks and some ordinary ones.
@@ -112,7 +127,7 @@ The model is small and rarely cited records, so this does not show how Claude or
 ## Limits
 
 - The intervals and comparisons treat tasks as independent. Tasks that are copies of each other make the results look surer than they are.
-- Every task is cut to the same number of scored attempts, so no task gets extra chances.
+- Every task is cut to the same number of scored attempts, so no task gets extra chances. The report says how many runs this leaves out and which tasks caused it.
 - Comparisons are not adjusted for testing many pairs.
 - The checklist checks that something was written, not that it is true.
 - Ulang cannot tell whether the runs are real or were scored correctly.

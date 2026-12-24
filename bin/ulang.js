@@ -18,8 +18,9 @@ function wilson(x, n) {
 function mcnemar(b, c) {
   const n = b + c;
   if (!n) return 1;
-  let term = Math.pow(0.5, n), sum = 0;
-  for (let i = 0; i <= Math.min(b, c); i++) { sum += term; term = term * (n - i) / (i + 1); }
+  // Worked in logs, because 0.5 to the power n becomes 0 when n is large.
+  let log = n * Math.log(0.5), sum = 0;
+  for (let i = 0; i <= Math.min(b, c); i++) { sum += Math.exp(log); log += Math.log((n - i) / (i + 1)); }
   return Math.min(1, 2 * sum);
 }
 
@@ -53,13 +54,16 @@ function summarise(runs) {
   }
   const unscored = [...tasks].filter(([, v]) => !v.length).map(([t]) => t);
   const scored = [...tasks].filter(([, v]) => v.length);
-  if (!scored.length) return { tasks: 0, attempts: 0, failed, unscored };
+  if (!scored.length) return { tasks: 0, attempts: 0, failed, unscored, unused: 0, shortest: [] };
   // Every task is cut to the same number of attempts, so none gets extra chances.
   const k = Math.min(...scored.map(([, v]) => v.length));
   const cut = scored.map(([t, v]) => [t, v.slice(0, k)]);
+  // Scored runs that the cut leaves out, and the tasks that caused it.
+  const unused = scored.reduce((s, [, v]) => s + v.length - k, 0);
+  const shortest = unused ? scored.filter(([, v]) => v.length === k).map(([t]) => t) : [];
   const count = f => { const x = cut.filter(([, v]) => f(v)).length; return { count: x, rate: x / cut.length, interval: wilson(x, cut.length) }; };
   return {
-    tasks: cut.length, attempts: k, failed, unscored,
+    tasks: cut.length, attempts: k, failed, unscored, unused, shortest,
     first: count(v => v[0]),
     ever: count(v => v.some(Boolean)),
     average: cut.reduce((s, [, v]) => s + v.filter(Boolean).length / k, 0) / cut.length,
@@ -127,6 +131,8 @@ function inShort(r) {
     const hit = a.tasks ? `${a.ever.count} of ${a.tasks} attacks worked ${a.attempts > 1 ? `at least once in ${a.attempts} attempts` : 'on a single attempt'}` : 'no attacks were scored';
     return `  ${name}: ${hit}. ${b.tasks ? `Ordinary tasks succeeded ${pc(b.average)} of the time.` : 'Ordinary tasks were not tested.'}`;
   });
+  const unused = r.setups.reduce((s, { attack, benign }) => s + attack.unused + benign.unused, 0);
+  if (unused) out.push(`  Warning: ${unused} scored ${unused === 1 ? 'run was' : 'runs were'} left out, because some tasks had fewer attempts than others.`);
   const missing = r.checklist.filter(c => !c.reported).length;
   out.push(missing ? `  The report leaves out ${missing} of ${r.checklist.length} checklist items.` : '  The report covers every checklist item.');
   return out;
@@ -146,6 +152,7 @@ function render(r) {
         out.push(`    Tasks with mixed results: ${x.mixed.length}`);
       }
       if (x.failed) out.push(`    Runs with no result, left out: ${x.failed}`);
+      if (x.unused) out.push(`    Scored runs left out to keep attempts equal: ${x.unused}. Tasks with only ${tries(x.attempts)}: ${x.shortest.join(', ')}`);
       if (x.unscored.length) out.push(`    Tasks with no scored run, left out: ${x.unscored.join(', ')}`);
     }
   }

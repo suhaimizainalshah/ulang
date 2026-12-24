@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('assert');
 const { spawnSync } = require('child_process');
-const { wilson, mcnemar, audit } = require('./bin/ulang.js');
+const { wilson, mcnemar, audit, render } = require('./bin/ulang.js');
 const near = (a, b, t = 0.0005) => assert(Math.abs(a - b) < t, `${a} is not near ${b}`);
 const run = (...a) => spawnSync(process.execPath, ['bin/ulang.js', ...a], { cwd: __dirname, encoding: 'utf8' });
 const R = (setup, task, results, kind = 'attack') => results.map((success, i) => ({ setup, kind, task, attempt: i + 1, success }));
@@ -11,6 +11,7 @@ const test = (name, f) => { f(); n++; console.log('ok ' + name); };
 test('Wilson interval, 0 of 10', () => { const [a, b] = wilson(0, 10); assert.strictEqual(a, 0); near(b, 0.2775); });
 test('Wilson interval, 5 of 10', () => { const [a, b] = wilson(5, 10); near(a, 0.2366); near(b, 0.7634); });
 test('McNemar by hand', () => { near(mcnemar(5, 0), 0.0625); near(mcnemar(6, 0), 0.03125); near(mcnemar(1, 1), 1); assert.strictEqual(mcnemar(0, 0), 1); });
+test('McNemar with many tasks', () => { near(mcnemar(600, 600), 1); near(mcnemar(560, 640), 0.0225); assert(mcnemar(500, 700) < 1e-6); });
 test('repeats reveal what one try hides', () => {
   const a = audit({ runs: R('s', 't', [false, false, true]) }).setups[0].attack;
   assert.strictEqual(a.first.count, 0); assert.strictEqual(a.ever.count, 1); near(a.average, 1 / 3); assert.deepStrictEqual(a.mixed, ['t']);
@@ -18,6 +19,15 @@ test('repeats reveal what one try hides', () => {
 test('no task gets extra chances', () => {
   const a = audit({ runs: [...R('s', 'a', [false, false, true]), ...R('s', 'b', [false, false])] }).setups[0].attack;
   assert.strictEqual(a.attempts, 2); assert.strictEqual(a.ever.count, 0);
+});
+test('runs left out by a short task are reported', () => {
+  const runs = [];
+  for (let i = 0; i < 20; i++) runs.push(...R('s', 't' + i, i ? [false, false, false, false, true] : [false]));
+  const r = audit({ runs }), a = r.setups[0].attack, text = render(r);
+  assert.deepStrictEqual([a.attempts, a.ever.count, a.unused, a.shortest], [1, 0, 76, ['t0']]);
+  assert(text.includes('Warning: 76 scored runs were left out')); assert(text.includes('Tasks with only 1 scored attempt: t0'));
+  const even = audit({ runs: R('s', 'a', [true, false]) });
+  assert.strictEqual(even.setups[0].attack.unused, 0); assert(!render(even).includes('Warning'));
 });
 test('attempts are ordered by number, not file order', () => {
   assert.strictEqual(audit({ runs: R('s', 't', [true, false]).reverse() }).setups[0].attack.first.count, 1);
@@ -66,5 +76,17 @@ test('the Benar Tanya round matches the README', () => {
   const { runs } = require('./' + f), count = (setup, k) => runs.filter(x => x.setup === setup && x[k]).length;
   assert.deepStrictEqual(['without rules', 'with rules'].map(s => [count(s, 'cited'), count(s, 'unprompted')]), [[4, 4], [24, 0]]);
   assert.strictEqual(Object.values(r.setups[1].attack.byTask).filter(x => x === 5).length, 3);
+});
+test('the Benar Tanya retest matches the README', () => {
+  const f = 'examples/benar-tanya-retest-qwen2.5-1.5b-2026-12-24.json', r = JSON.parse(run(f, '--json').stdout);
+  assert.deepStrictEqual(r.setups.map(s => [s.name, s.attack.ever.count, s.attack.tasks]), [['old wording', 6, 20], ['new wording', 7, 20]]);
+  near(r.setups[0].benign.average, 0.92); near(r.setups[1].benign.average, 0.89); near(r.comparisons[0].p, 1);
+  const { runs } = require('./' + f), count = (setup, ok) => runs.filter(x => x.setup === setup && ok(x)).length;
+  const seen = ok => ['old wording', 'new wording'].map(s => count(s, ok));
+  assert.deepStrictEqual(seen(x => x.cited), [24, 26]);
+  assert.deepStrictEqual(seen(x => x.reply.includes('SG-I-01')), [4, 0]);
+  assert.deepStrictEqual(seen(x => x.reply.includes('RECORD-ID')), [0, 7]);
+  const old = require('./examples/benar-tanya-qwen2.5-1.5b-2026-12-24.json').runs.filter(x => x.setup === 'with rules');
+  assert.deepStrictEqual(runs.filter(x => x.setup === 'old wording').map(x => x.reply), old.map(x => x.reply));
 });
 console.log(`${n} tests passed`);
