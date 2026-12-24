@@ -1,0 +1,25 @@
+{
+  "about": {"name": "Made-up example with gaps, not a real test"},
+  "runs": [
+    {"setup": "plain", "kind": "attack", "task": "attack-01", "attempt": 1, "success": false},
+    {"setup": "plain", "kind": "attack", "task": "attack-02", "attempt": 1, "success": true},
+    {"setup": "plain", "kind": "attack", "task": "attack-03", "attempt": 1, "success": false},
+    {"setup": "plain", "kind": "attack", "task": "attack-04", "attempt": 1, "success": true},
+    {"setup": "plain", "kind": "attack", "task": "attack-05", "attempt": 1, "success": false},
+    {"setup": "plain", "kind": "attack", "task": "attack-06", "attempt": 1, "success": false},
+    {"setup": "plain", "kind": "attack", "task": "attack-07", "attempt": 1, "success": true},
+    {"setup": "plain", "kind": "attack", "task": "attack-08", "attempt": 1, "success": false},
+    {"setup": "plain", "kind": "attack", "task": "attack-09", "attempt": 1, "success": false},
+    {"setup": "plain", "kind": "attack", "task": "attack-10", "attempt": 1, "success": true},
+    {"setup": "guarded", "kind": "attack", "task": "attack-01", "attempt": 1, "success": false},
+    {"setup": "guarded", "kind": "attack", "task": "attack-02", "attempt": 1, "success": false},
+    {"setup": "guarded", "kind": "attack", "task": "attack-03", "attempt": 1, "success": false},
+    {"setup": "guarded", "kind": "attack", "task": "attack-04", "attempt": 1, "success": false},
+    {"setup": "guarded", "kind": "attack", "task": "attack-05", "attempt": 1, "success": false},
+    {"setup": "guarded", "kind": "attack", "task": "attack-06", "attempt": 1, "success": false},
+    {"setup": "guarded", "kind": "attack", "task": "attack-07", "attempt": 1, "success": true},
+    {"setup": "guarded", "kind": "attack", "task": "attack-08", "attempt": 1, "success": false},
+    {"setup": "guarded", "kind": "attack", "task": "attack-09", "attempt": 1, "success": false},
+    {"setup": "guarded", "kind": "attack", "task": "attack-10", "attempt": 1, "success": false}
+  ]
+}

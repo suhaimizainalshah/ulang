@@ -1,0 +1,22 @@
+{
+  "name": "ulang-eval",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ulang: an offline checker for repeated AI agent safety tests.",
+  "author": "Suhaimi Bin Zainal Shah",
+  "license": "MIT",
+  "homepage": "https://aibenar.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suhaimizainalshah/ulang.git"
+  },
+  "bin": {
+    "ulang": "bin/ulang.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test-ulang.js"
+  }
+}
