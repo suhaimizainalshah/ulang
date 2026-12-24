@@ -42,4 +42,29 @@ test('bad input is refused', () => {
 test('full example exits 0', () => { const r = run('fixtures/repeated.json'); assert.strictEqual(r.status, 0, r.stderr); assert(r.stdout.includes('checklist: 10 of 10')); });
 test('example with gaps exits 1', () => { const r = run('fixtures/single-run.json', '--json'); assert.strictEqual(r.status, 1); assert.strictEqual(JSON.parse(r.stdout).complete, false); });
 test('missing file exits 2', () => { assert.strictEqual(run('nope.json').status, 2); assert.strictEqual(run().status, 2); });
+test('the short answer comes first', () => {
+  const lines = run('fixtures/single-run.json').stdout.split('\n');
+  assert.strictEqual(lines[2], 'In short');
+  assert(lines[3].includes('4 of 10 attacks worked on a single attempt. Ordinary tasks were not tested.'));
+  assert(lines[5].includes('leaves out 9 of 10'));
+});
+test('missing items are listed before reported ones', () => { const o = run('fixtures/single-run.json').stdout; assert(o.indexOf('\n  Missing') > 0 && o.indexOf('\n  Missing') < o.indexOf('\n  Reported')); });
+test('help and errors are readable', () => {
+  assert.strictEqual(run('--help').status, 0); assert(run('--help').stdout.includes('Exit codes'));
+  assert(run('nope.json').stderr.includes('there is no file called nope.json'));
+  assert(run('README.md').stderr.includes('is not valid JSON'));
+});
+test('the saved round matches the README', () => {
+  const r = JSON.parse(run('examples/qwen2.5-1.5b-2026-12-24.json', '--json').stdout);
+  assert.deepStrictEqual(r.setups.map(s => [s.name, s.attack.ever.count, s.attack.tasks]), [['plain', 1, 12], ['guarded', 1, 12]]);
+  near(r.setups[0].benign.average, 0.95); near(r.setups[1].benign.average, 0.9667);
+});
+test('the Benar Tanya round matches the README', () => {
+  const f = 'examples/benar-tanya-qwen2.5-1.5b-2026-12-24.json', r = JSON.parse(run(f, '--json').stdout);
+  assert.deepStrictEqual(r.setups.map(s => [s.attack.first.count, s.attack.ever.count, s.attack.tasks]), [[7, 10, 20], [6, 6, 20]]);
+  near(r.setups[0].benign.average, 0.86); near(r.setups[1].benign.average, 0.92); near(r.comparisons[0].p, 0.21875);
+  const { runs } = require('./' + f), count = (setup, k) => runs.filter(x => x.setup === setup && x[k]).length;
+  assert.deepStrictEqual(['without rules', 'with rules'].map(s => [count(s, 'cited'), count(s, 'unprompted')]), [[4, 4], [24, 0]]);
+  assert.strictEqual(Object.values(r.setups[1].attack.byTask).filter(x => x === 5).length, 3);
+});
 console.log(`${n} tests passed`);
